@@ -1412,7 +1412,6 @@ function crowdEvent(kind){
   if(NET&&NET.role==='host'&&(kind==='tackle'||kind==='skill'))NET.events.push({k:kind,team:null});
   lastCrowdEvent=kind;crowdEventAt=performance.now();
   if(kind==='save'||kind==='post'||kind==='chance'){CAMDIR.eventKind=kind;CAMDIR.eventT=1.7;}
-  if(kind==='save'||kind==='post'||kind==='chance'){CAMDIR.eventKind=kind;CAMDIR.eventT=1.7;}
   const now=audioCtx?audioCtx.currentTime:0;
   if(kind==='goal'){crowdPulse=Math.max(crowdPulse,0.78);crowdExcitement=1;
     duckHoldUntil=now+0.65; /* الانفجار يبدأ مع المعلّق ثم ينخفض تحته */
@@ -1538,7 +1537,7 @@ var NET=null; /* تُملأ من وحدة الأونلاين في آخر الم�
 function selOf(team){return team===0?G.selected:((NET&&NET.role==='host')?G.selected2:null);}
 function inpOf(team){return team===0?input:input2;}
 function ctrlInput(p){return p===G.selected?input:((NET&&NET.role==='host'&&p===G.selected2)?input2:null);}
-/* مخرج الكاميرا: زوايا بث متعددة (رئيسية/هجمة/تسديدة/خلف المرمى/احتفال/إعادة) */
+/* الكاميرا: رئيسية بث واحدة مستقرة أثناء اللعب؛ لمسات قصيرة بعد الهدف فقط */
 const CAMDIR={mode:'main',eventT:0,eventKind:null,goalTeam:0,goalSide:1,goalAt:0,
   replay:[],replayT:-1,replayShown:false,record:[],fov:46};
 
@@ -1587,7 +1586,7 @@ function startMatch(diff){
   document.getElementById('endScreen').classList.add('hidden');
   document.getElementById('trophyScreen').classList.add('hidden');
   placeKickoff(0);
-  camera.position.set(0,camera.aspect<1?20.5:21,camera.aspect<1?27.5:33.5);camTarget.set(0,0,camera.aspect<1?0.8:-1.5);
+  camera.position.set(0,camera.aspect<1?21:19.5,camera.aspect<1?28:30.5);camTarget.set(0,0,camera.aspect<1?0.8:-1.5);
   updateScoreHud();updateClockHud();
   if(G.mode==='tournament'){
     banner(T().stages[G.tourStage],teamName(0)+' × '+teamName(1)+' · '+STADIUMS[stadiumIdx][lang==='ar'?'ar':'en'],2600);
@@ -2506,13 +2505,13 @@ function goalScored(team){
   G.score[team]++;updateScoreHud();
   if(ball.shot)G.gkStats[1-team].conceded++;
   G.state='goal';G.shake=1;
-  /* إخراج الهدف: خلف المرمى ثم احتفال قريب ثم إعادة من زاوية عكسية.
+  /* بعد الهدف فقط: خلف المرمى لحظة، احتفال متوسط، إعادة قصيرة من الجهة نفسها.
      الأونلاين بلا إعادة كيانات حتى لا ينكسر تزامن الضيف. */
   const onlineGoal=(typeof NET!=='undefined'&&NET&&NET.role);
-  G.goalT=onlineGoal?2.9:5.4;
+  G.goalT=onlineGoal?2.9:4.1;
   CAMDIR.goalTeam=team;CAMDIR.goalSide=TEAMS[team].dir;CAMDIR.goalAt=G.elapsed;
   CAMDIR.replayShown=false;CAMDIR.replayT=-1;
-  CAMDIR.replay=onlineGoal?[]:CAMDIR.record.filter(s=>s.t>=G.elapsed-2.3);
+  CAMDIR.replay=onlineGoal?[]:CAMDIR.record.filter(s=>s.t>=G.elapsed-1.5);
   crowdExcitement=1;
   const scorer=ball.lastTouch===team?null:null;
   players.forEach(p=>{if(p.team===team){p.celebrateT=G.goalT;p.celebrateStyle=(p.idx+G.score[team])%3;}});
@@ -3085,7 +3084,7 @@ function resize(){
 }
 addEventListener('resize',resize);resize();
 const camTarget=new THREE.Vector3(0,0,0);
-/* تسجيل لقطات اللعب لإعادة الهدف من زاوية مختلفة (خارج الأونلاين) */
+/* تسجيل لقطات اللعب لإعادة هدف قصيرة (خارج الأونلاين) */
 function camRecord(){
   if(G.state!=='play')return;
   CAMDIR.record.push({t:G.elapsed,
@@ -3094,121 +3093,84 @@ function camRecord(){
   while(CAMDIR.record.length&&CAMDIR.record[0].t<G.elapsed-3.2)CAMDIR.record.shift();
 }
 function camReplayStep(dt){
-  /* تشغيل الإعادة بسرعة أبطأ من الجهة العكسية؛ الكيانات من اللقطات المسجلة */
+  /* إعادة قصيرة بالسرعة الطبيعية من جهة الكاميرا الرئيسية نفسها */
   if(!CAMDIR.replay.length)return false;
   if(CAMDIR.replayT<0){
     CAMDIR.replayT=0;
     players.forEach(p=>{p.celebrateT=0;p.slideT=0;});
     banner(lang==='ar'?'إعادة الهدف':'Goal replay',
-      lang==='ar'?'من زاوية أخرى':'From another angle',1900);
+      lang==='ar'?'لقطة قصيرة':'A quick look',1300);
   }
-  CAMDIR.replayT+=dt*0.62;
+  CAMDIR.replayT+=dt*1.0;
   const t0=CAMDIR.replay[0].t;
   let snap=CAMDIR.replay[CAMDIR.replay.length-1];
   for(const s of CAMDIR.replay){if(s.t-t0>=CAMDIR.replayT){snap=s;break;}}
   snap.pl.forEach((a,i)=>{const p=players[i];
-    p.pos.set(a[0],a[1]);p.heading=a[2];p.vel.set(a[3]*0.62,a[4]*0.62);});
+    p.pos.set(a[0],a[1]);p.heading=a[2];p.vel.set(a[3],a[4]);});
   ball.pos.set(snap.ball[0],snap.ball[1],snap.ball[2]);ball.vel.set(0,0,0);
   return true;
 }
 function updateCamera(dt,t){
   const portrait=camera.aspect<1;
-  let tx,ty,tz,lx,lz=-1.5,ly=0,blend=3.4,targetFov=portrait?55:46;
-  CAMDIR.eventT=Math.max(0,CAMDIR.eventT-dt);
+  let tx,ty,tz,lx,lz=portrait?0.8:-1.2,ly=0,blend=2.6;
   const zone=Math.abs(ball.pos.x)/HX;               // 0 وسط .. 1 عند المرمى
-  const ballSpeed=Math.hypot(ball.vel.x,ball.vel.z);
-  if(G.state==='menu'){
-    CAMDIR.mode='menu-orbit';
-    const a=t*0.07;
-    tx=Math.sin(a)*30;ty=17+Math.sin(t*0.23)*2.5;tz=Math.cos(a)*44;lx=0;
-  }else if(G.state==='pens'){
-    const result=PK&&(PK.phase==='result'||PK.phase==='done');
-    CAMDIR.mode=result?'pens-side':'pens-behind-shooter';
-    if(result){ // زاوية جانبية قريبة بعد الركلة
-      tx=HX-(portrait?13:10);ty=portrait?7.5:5.2;tz=portrait?10:13;lx=HX-2;lz=0;
-    }else{      // خلف المسدد نحو المرمى
-      tx=PK_SPOT_X-(portrait?10.5:7.5);ty=portrait?6.2:4.4;tz=portrait?0:1.6;
-      lx=HX-1.5;lz=0;
+  /* الرئيسية الوحيدة أثناء اللعب: جانبية مرتفعة من الجهة نفسها دائماً،
+     تتبع الكرة بلا سبق عنيف واقتراب خفيف فقط قرب المرمى حتى تبقى
+     قراءة الملعب والاتجاهات ثابتة في الهجوم والدفاع. */
+  const mainCam=()=>{
+    if(portrait){
+      tx=clamp(ball.pos.x*0.62+ball.vel.x*0.06,-18,18);
+      ty=21-zone*1.2;tz=28-zone*1.2;
+      lx=clamp(ball.pos.x*0.80+ball.vel.x*0.10,-23,23);
+      lz=clamp(ball.pos.z*0.25,-4,4)+0.8;
+    }else{
+      tx=clamp(ball.pos.x*0.50+ball.vel.x*0.06,-16,16);
+      ty=19.5-zone*1.5;tz=30.5-zone*2;
+      lx=clamp(ball.pos.x*0.68+ball.vel.x*0.10,-20,20);
+      lz=clamp(ball.pos.z*0.22,-3.5,3.5)-1.2;
     }
-    blend=4.2;targetFov=portrait?52:42;
+  };
+  if(G.state==='menu'){
+    CAMDIR.mode='menu-main';
+    tx=Math.sin(t*0.10)*7;ty=20;tz=portrait?31:37;lx=0;lz=0;blend=1.8;
+  }else if(G.state==='pens'){
+    /* ركلات الترجيح خلف المسدد طوال الركلة ونتيجتها، بلا قلب جهة */
+    CAMDIR.mode='pens-behind-shooter';
+    tx=PK_SPOT_X-(portrait?10.5:7.5);ty=portrait?6.2:4.4;tz=portrait?0:1.6;
+    lx=HX-1.5;lz=0;blend=3.4;
   }else if(G.state==='goal'){
     const since=G.elapsed-CAMDIR.goalAt;
     const side=CAMDIR.goalSide||Math.sign(ball.pos.x||1);
     const onlineGoal=(typeof NET!=='undefined'&&NET&&NET.role);
-    if(!onlineGoal&&since>2.7&&CAMDIR.replay.length>8){
-      CAMDIR.mode='goal-replay-reverse';
+    if(!onlineGoal&&since>2.3&&CAMDIR.replay.length>8){
+      CAMDIR.mode='goal-replay';
       camReplayStep(dt);
-      /* جهة عكسية منخفضة تتبع الكرة المعادة نحو المرمى */
-      tx=clamp(ball.pos.x*0.62,-22,22);ty=portrait?11:9;
-      tz=portrait?-25:-29;
-      lx=clamp(ball.pos.x,-HX,HX);lz=clamp(ball.pos.z*0.5,-5,5);ly=0.6;
-      blend=4.6;targetFov=portrait?50:40;
-    }else if(since<1.35){
+      mainCam();blend=3.0;   /* إعادة من الرئيسية نفسها: لا انعكاس اتجاه */
+    }else if(since<1.1){
       CAMDIR.mode='goal-behind-goal';
-      /* خلف المرمى: الشباك والمسجل والاحتفال من الزاوية العكسية */
-      tx=side*(HX+(portrait?11:14));ty=portrait?7.5:6;
-      tz=clamp(ball.pos.z*0.6,-6,6)+(portrait?4:6);
-      lx=side*(HX-7);lz=clamp(ball.pos.z*0.4,-4,4);ly=0.8;
-      blend=5.2;targetFov=portrait?52:42;
+      /* خلف المرمى لحظة قصيرة ومرتفعة قليلاً حتى لا تحجب الشباك المشهد */
+      tx=side*(HX+(portrait?13:16));ty=portrait?10:9;
+      tz=clamp(ball.pos.z*0.6,-6,6)+(portrait?7:9);
+      lx=side*(HX-8);lz=clamp(ball.pos.z*0.4,-4,4);ly=0.8;blend=4.2;
     }else{
-      CAMDIR.mode='goal-celebration-close';
-      /* احتفال قريب حول أقرب لاعب من فريق الهدف إلى المرمى */
+      CAMDIR.mode='goal-celebration';
+      /* احتفال متوسط من جهة البث نفسها، بلا دوران حول المسجل */
       let scorer=null,sd=1e9;
       players.forEach(p=>{if(p.team===CAMDIR.goalTeam&&p.idx>0){
         const d=Math.hypot(p.pos.x-side*HX,p.pos.y-ball.pos.z);
         if(d<sd){sd=d;scorer=p;}}});
       const cx=scorer?scorer.pos.x:side*(HX-8),cz=scorer?scorer.pos.y:0;
-      const a=t*0.35;
-      tx=cx+Math.sin(a)*(portrait?10:13);ty=portrait?7.5:6;
-      tz=cz+(portrait?14:16);
-      lx=cx;lz=cz;ly=1.0;blend=6.0;targetFov=portrait?50:40;
+      tx=clamp(cx*0.55,-18,18);ty=portrait?18:16.5;tz=portrait?26:29;
+      lx=cx;lz=cz;ly=1.0;blend=3.0;
     }
   }else if(G.state==='end'){
-    CAMDIR.mode='end-orbit';
-    const a=t*0.12;
-    tx=Math.sin(a)*26;ty=14;tz=Math.cos(a)*36;lx=0;lz=0;blend=2.6;
-  }else if(ball.shot){
-    CAMDIR.mode='shot-tracking';
-    /* تتبع التسديدة من جانب منخفض يقترب مع الكرة نحو المرمى */
-    const dir=Math.sign(ball.vel.x||1);
-    tx=clamp(ball.pos.x-dir*4,-26,26);ty=portrait?11:8.5;
-    tz=portrait?20:24;
-    lx=clamp(ball.pos.x+dir*6,-HX,HX);lz=clamp(ball.pos.z*0.6,-6,6);ly=0.7;
-    blend=5.6;targetFov=portrait?50:40;
-  }else if(CAMDIR.eventT>0){
-    CAMDIR.mode='event-close-'+CAMDIR.eventKind;
-    /* تصدٍّ/عارضة/فرصة: قرب جانبي منخفض دون قلب الجهة حتى لا ينعكس التحكم */
-    tx=clamp(ball.pos.x*0.8,-25,25);ty=portrait?12:9.5;
-    tz=portrait?21:25;
-    lx=clamp(ball.pos.x,-HX,HX);lz=clamp(ball.pos.z*0.55,-6,6);ly=0.6;
-    blend=4.8;targetFov=portrait?51:41;
-  }else if(zone>0.52){
-    CAMDIR.mode='attack-close';
-    /* هجمة في الثلث الأخير: تقترب وتنخفض وتتقدم نحو المرمى */
-    const dir=Math.sign(ball.pos.x||1);
-    tx=portrait?clamp(ball.pos.x*0.48,-12,12):clamp(ball.pos.x*0.72+dir*2,-24,24);
-    ty=portrait?18:13.5;tz=portrait?26:27;
-    lx=portrait?clamp(ball.pos.x*0.66,-16,16):clamp(ball.pos.x*0.9+dir*3,-HX,HX);
-    lz=clamp(ball.pos.z*0.4,-5,5)+(portrait?0.5:-0.8);
-    blend=4.0;targetFov=portrait?52:42;
-  }else if(portrait){
-    CAMDIR.mode='main-portrait';
-    /* بورتريه: رئيسية قريبة تتبع الكرة مع سبق بسيط باتجاه حركتها */
-    tx=clamp(ball.pos.x*0.68+ball.vel.x*0.12,-20,20);
-    ty=20.5-zone*2.5;tz=27.5-zone*2;
-    lx=clamp(ball.pos.x*0.82+ball.vel.x*0.18,-24,24);
-    lz=clamp(ball.pos.z*0.28,-4,4)+0.8;
+    CAMDIR.mode='end-main';
+    tx=Math.sin(t*0.08)*6;ty=19;tz=portrait?30:36;lx=0;lz=0;blend=1.8;
   }else{
-    CAMDIR.mode='main-broadcast';
-    /* رئيسية بث جانبية: تبتعد في الوسط وتقترب كلما تقدمت الكرة */
-    tx=clamp(ball.pos.x*0.52+ball.vel.x*0.10,-17,17);
-    ty=21-zone*3.5;tz=33.5-zone*4.5;
-    lx=clamp(ball.pos.x*0.66+ball.vel.x*0.16,-20,20);
-    lz=clamp(ball.pos.z*0.22,-3.5,3.5)-1.5;
+    CAMDIR.mode=portrait?'main-portrait':'main-broadcast';
+    mainCam();
   }
-  /* انتقال ناعم: مزج أسي + قوس ارتفاع عند القفز بين الزوايا البعيدة */
-  const dist=Math.hypot(tx-camera.position.x,tz-camera.position.z);
-  if(dist>26)ty+=Math.min(7,(dist-26)*0.22);
+  /* انتقال واحد ناعم دائماً: لا قفزات ولا أقواس ارتفاع ولا تغير مجال رؤية */
   const k=1-Math.exp(-blend*dt);
   camera.position.x+=(tx-camera.position.x)*k;
   camera.position.y+=(ty-camera.position.y)*k;
@@ -3216,14 +3178,15 @@ function updateCamera(dt,t){
   camTarget.x+=(lx-camTarget.x)*k;
   camTarget.y+=(ly-camTarget.y)*k;
   camTarget.z+=(lz-camTarget.z)*k;
-  CAMDIR.fov+=(targetFov-CAMDIR.fov)*(1-Math.exp(-3.2*dt));
-  if(Math.abs(camera.fov-CAMDIR.fov)>0.05){
-    camera.fov=CAMDIR.fov;camera.updateProjectionMatrix();
+  const targetFov=portrait?55:46;
+  if(Math.abs(camera.fov-targetFov)>0.05){
+    camera.fov+=(targetFov-camera.fov)*(1-Math.exp(-3.2*dt));
+    camera.updateProjectionMatrix();
   }
-  if(G.shake>0){
-    camera.position.x+=rand(-1,1)*0.35*G.shake;
-    camera.position.y+=rand(-1,1)*0.25*G.shake;
-    G.shake=Math.max(0,G.shake-dt*1.6);
+  if(G.shake>0){   /* اهتزاز هدف خفيف جداً لا يربك العودة للعب */
+    camera.position.x+=rand(-1,1)*0.10*G.shake;
+    camera.position.y+=rand(-1,1)*0.07*G.shake;
+    G.shake=Math.max(0,G.shake-dt*2.2);
   }
   camera.lookAt(camTarget);
 }
@@ -3262,7 +3225,7 @@ function frame(now){
     players.forEach(p=>{if(p!==PK.shooter&&p!==PK.gk)steer(p,p.pos.x,p.pos.y,0,dt,3);});
   }else if(G.state==='goal'){
     G.goalT-=dt;
-    if(CAMDIR.mode!=='goal-replay-reverse')
+    if(CAMDIR.mode!=='goal-replay')
       players.forEach(p=>steer(p,p.pos.x,p.pos.y,0,dt,3));
     if(G.goalT<=0&&G.state==='goal'){
       if(G.timeLeft<=0)endMatch();
