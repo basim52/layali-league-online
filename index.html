@@ -3012,7 +3012,7 @@ function idleAssist(p,inp,dt,slot){
   const active=Math.hypot(inp.x,inp.y)>0.08||inp.sprint||inp.shootCharge>=0;
   if(active){G[slot]=0;return false;}
   G[slot]=(G[slot]||0)+dt;
-  if(ball.owner===p&&G[slot]>0.85){updateAI(p,dt);return true;}
+  if(ball.owner===p&&G[slot]>1.2&&!(p.powT>0)){updateAI(p,dt);return true;} /* مهارة مفعّلة: المستخدم يجهّز، لا يسرق المساعد التحكم */
   if(ball.receiver===p&&G[slot]>0.4){updateAI(p,dt);return true;}
   return false;
 }
