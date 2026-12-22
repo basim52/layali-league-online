@@ -30,7 +30,7 @@ body{font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",system-ui,sans-serif;color
   touch-action:none;user-select:none;-webkit-user-select:none}
 #gl{position:fixed;inset:0;display:block;width:100%;height:100%}
 #hud{position:fixed;inset:0;pointer-events:none}
-body.menu #stick,body.menu #buttons,body.menu #playerCard,body.menu #hypeBar,body.menu #btnHype,body.menu #commentary,body.menu #scorebar,body.menu #minimap,body.menu #muteBtn,body.menu #voiceBtn{display:none}
+body.menu #stick,body.menu #buttons,body.menu #playerCard,body.menu #hypeBar,body.menu #btnHype,body.menu #commentary,body.menu #scorebar,body.menu #minimap,body.menu #muteBtn,body.menu #voiceBtn,body.menu #btnPause{display:none}
 #scorebar{direction:ltr;position:absolute;top:calc(var(--s3) + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
   display:flex;align-items:center;gap:var(--s3);background:var(--panel);border:1px solid rgba(25,211,230,.45);
   border-radius:999px;padding:var(--s2) var(--s5);box-shadow:0 6px 24px rgba(0,0,0,.5);white-space:nowrap}
@@ -45,6 +45,14 @@ body.menu #stick,body.menu #buttons,body.menu #playerCard,body.menu #hypeBar,bod
   pointer-events:auto;cursor:pointer;background:var(--panel);color:var(--ink);border:1px solid rgba(25,211,230,.45);
   border-radius:999px;padding:var(--s2) var(--s4);font-family:inherit;font-weight:700;font-size:13px}
 #voiceBtn{top:calc(var(--s3) + 44px + env(safe-area-inset-top));border-color:rgba(255,122,26,.6)}
+#btnPause{position:absolute;top:calc(var(--s3) + 88px + env(safe-area-inset-top));inset-inline-end:var(--s3);
+  width:46px;height:46px;border-radius:50%;pointer-events:auto;cursor:pointer;touch-action:none;
+  background:var(--panel);color:var(--ink);border:2px solid rgba(255,209,102,.75);
+  font-family:inherit;font-weight:900;font-size:17px;box-shadow:0 6px 20px rgba(0,0,0,.5);z-index:6}
+#btnPause:active{transform:scale(.93)}
+#pauseScreen{z-index:8;justify-content:center;padding-top:10vh;background:radial-gradient(ellipse at 50% 78%,rgba(255,209,102,.16),rgba(7,11,28,.72) 55%,rgba(7,11,28,.94))}
+#pauseTitle{font-size:clamp(34px,8vw,56px);line-height:1.25}
+#pauseNote{color:#ffd166;font-weight:800;font-size:15px;min-height:1.3em;max-width:92vw}
 .voiceRow{display:flex;gap:var(--s3);flex-wrap:wrap;justify-content:center;align-items:center}
 .voiceRow .vlabel{color:var(--ink2);font-weight:800;font-size:14px}
 .voiceBtn{pointer-events:auto;cursor:pointer;font-family:inherit;font-weight:800;font-size:15px;
@@ -251,6 +259,7 @@ body.menu #pensBar{display:none}
   #clock{font-size:12px;padding-inline-start:6px}
   #muteBtn{top:calc(56px + env(safe-area-inset-top));inset-inline-end:8px;font-size:11.5px;padding:5px 10px}
   #voiceBtn{top:calc(94px + env(safe-area-inset-top));inset-inline-end:8px;font-size:11.5px;padding:5px 10px}
+  #btnPause{top:calc(132px + env(safe-area-inset-top));inset-inline-end:8px;width:42px;height:42px;font-size:15px}
   #commentary{bottom:calc(182px + env(safe-area-inset-bottom));font-size:13.5px;line-height:1.45;
     white-space:normal;max-width:94vw;padding:6px 12px}
   #stick{width:112px;height:112px;bottom:calc(18px + env(safe-area-inset-bottom));left:14px;
@@ -290,6 +299,7 @@ body.menu #pensBar{display:none}
   <canvas id="minimap" width="236" height="152"></canvas>
   <button id="muteBtn">الصوت: يعمل</button>
   <button id="voiceBtn">التعليق: عربي</button>
+  <button id="btnPause" aria-label="إيقاف مؤقت">❚❚</button>
   <div id="banner"></div>
   <div id="commentary"></div>
   <div id="stick"><div id="stickKnob"></div></div>
@@ -352,6 +362,16 @@ body.menu #pensBar{display:none}
   <p class="howto" id="howto"><b>العصا اليسرى</b> للتحرك · <b>تمرير</b> لزملائك أو قطع الكرة · <b>تسديد</b> نحو المرمى (وجّه بالعصا واشحن)<br>
   <b>انطلاق</b> للسرعة والضغط، واضغطه مرتين لخدعة جسم · <b>تبديل</b> لأقرب لاعب · كرة هوائية قربك + تسديد = مقصية!<br>
   على الكمبيوتر: الأسهم و Z تمرير و X تسديد و Shift انطلاق و C تبديل</p>
+</div>
+
+<div class="screen hidden" id="pauseScreen">
+  <div class="logo" id="pauseTitle">إيقاف مؤقت</div>
+  <p id="pauseNote"></p>
+  <div class="btnRow">
+    <button class="bigBtn" id="resumeBtn">استئناف</button>
+    <button class="ghostBtn" id="restartBtn">إعادة المباراة</button>
+    <button class="ghostBtn" id="pauseHomeBtn">القائمة</button>
+  </div>
 </div>
 
 <div class="screen hidden" id="endScreen">
@@ -1226,10 +1246,10 @@ const STR={
     friendly:'مباراة ودية',tournament:'بطولة الكأس',diffLabel:'الصعوبة:',diffs:['هادئة','متوسطة','نارية'],
     stadLabel:'الملعب:',stads:['الليالي','الغروب','الزمرد','الملكي'],voiceLabel:'التعليق الصوتي:',voiceOff:'إيقاف',
     langLabel:'اللغة:',play:'ابدأ المباراة',playTour:'ابدأ البطولة',
-    howto:'<b>العصا اليسرى</b> للتحرك · <b>تمرير</b> لزملائك أو قطع الكرة · <b>تسديد</b> نحو المرمى (وجّه بالعصا واشحن)<br><b>انطلاق</b> للسرعة والضغط، واضغطه مرتين لخدعة جسم · <b>تبديل</b> لأقرب لاعب · كرة هوائية قربك + تسديد = مقصية!<br><b>مهارة</b> لكل لاعب تمتلئ طاقتها باللعب الجيد · <b>هجمة الليالي</b> عند امتلاء حماس فريقك: سرعة وتمرير أسرع لثوانٍ<br>على الكمبيوتر: الأسهم و Z تمرير و X تسديد و Shift انطلاق و C تبديل و V مهارة و B هجمة الليالي',
+    howto:'<b>العصا اليسرى</b> للتحرك · <b>تمرير</b> لزملائك أو قطع الكرة · <b>تسديد</b> نحو المرمى (وجّه بالعصا واشحن)<br><b>انطلاق</b> للسرعة والضغط، واضغطه مرتين لخدعة جسم · <b>تبديل</b> لأقرب لاعب · كرة هوائية قربك + تسديد = مقصية!<br><b>مهارة</b> لكل لاعب تمتلئ طاقتها باللعب الجيد · <b>هجمة الليالي</b> عند امتلاء حماس فريقك: سرعة وتمرير أسرع لثوانٍ<br>على الكمبيوتر: الأسهم و Z تمرير و X تسديد و Shift انطلاق و C تبديل و V مهارة و B هجمة الليالي و P إيقاف مؤقت',
     pass:'تمرير',passSub:'قطع الكرة',shoot:'تسديد',sprint:'انطلاق',sprintSub:'ضغط',switchBtn:'تبديل',skillBtn:'مهارة',hypeBtn:'هجمة الليالي',
     soundOn:'الصوت: يعمل',soundOff:'الصوت: صامت',voiceAr:'التعليق: عربي',voiceEn:'التعليق: English',voiceOffBtn:'التعليق: إيقاف',
-    rematch:'مباراة أخرى',nextMatch:'المباراة التالية',retryMatch:'إعادة المباراة',extraTime:'وقت إضافي +30 ثانية',home:'القائمة',
+    rematch:'مباراة أخرى',nextMatch:'المباراة التالية',retryMatch:'إعادة المباراة',extraTime:'وقت إضافي +30 ثانية',home:'القائمة',pauseTitle:'إيقاف مؤقت',resume:'استئناف',restart:'إعادة المباراة',pauseBtn:'إيقاف مؤقت',pausedByYou:'أوقفت المباراة مؤقتاً',pausedByOpp:'الخصم أوقف المباراة مؤقتاً',pauseLeft:'يُستأنف تلقائياً خلال',
     trophyTitle:'أبطال دوري الليالي!',newTour:'بطولة جديدة',youControl:'تتحكم بـ',
     stages:['ربع النهائي','نصف النهائي','النهائي'],
     cups:'الكؤوس',wins:'انتصارات',goals:'أهداف',customLabel:'فريقك:',kitLabel:'الطقم:',lookLabel:'الشكل:',looks:['كلاسيك','طوال','أقوياء','رشيقون'],pensTitle:'ركلات الترجيح',penShoot:'وجّه بالعصا واضغط تسديد واشحن ثم أفلت',penDive:'اختر جهة الارتماء بالعصا أو الأزرار',penWait:'بانتظار الركلة…',penRound:'الجولة',penSudden:'الموت المفاجئ',penDecided:'حُسمت بركلات الترجيح'},
@@ -1237,10 +1257,10 @@ const STR={
     friendly:'Friendly Match',tournament:'Cup Tournament',diffLabel:'Difficulty:',diffs:['Easy','Medium','Fiery'],
     stadLabel:'Stadium:',stads:['Layali','Sunset','Emerald','Royal'],voiceLabel:'Voice commentary:',voiceOff:'Off',
     langLabel:'Language:',play:'Kick Off',playTour:'Start Tournament',
-    howto:'<b>Left stick</b> to move · <b>Pass</b> to teammates or tackle · <b>Shoot</b> at goal (aim with the stick, hold to charge)<br><b>Sprint</b> for pace and pressing, double-tap it for a body feint · <b>Switch</b> to the nearest player · Loose ball in the air near you + Shoot = bicycle kick!<br><b>Skill</b>: every player has one, charged by good play · <b>Layali Surge</b> when team hype is full: faster pace and passing for a few seconds<br>Keyboard: arrows, Z pass, X shoot, Shift sprint, C switch, V skill, B surge',
+    howto:'<b>Left stick</b> to move · <b>Pass</b> to teammates or tackle · <b>Shoot</b> at goal (aim with the stick, hold to charge)<br><b>Sprint</b> for pace and pressing, double-tap it for a body feint · <b>Switch</b> to the nearest player · Loose ball in the air near you + Shoot = bicycle kick!<br><b>Skill</b>: every player has one, charged by good play · <b>Layali Surge</b> when team hype is full: faster pace and passing for a few seconds<br>Keyboard: arrows, Z pass, X shoot, Shift sprint, C switch, V skill, B surge, P pause',
     pass:'Pass',passSub:'Tackle',shoot:'Shoot',sprint:'Sprint',sprintSub:'Press',switchBtn:'Switch',skillBtn:'Skill',hypeBtn:'Layali Surge',
     soundOn:'Sound: On',soundOff:'Sound: Off',voiceAr:'Voice: Arabic',voiceEn:'Voice: English',voiceOffBtn:'Voice: Off',
-    rematch:'Rematch',nextMatch:'Next Match',retryMatch:'Retry Match',extraTime:'Extra Time +30s',home:'Menu',
+    rematch:'Rematch',nextMatch:'Next Match',retryMatch:'Retry Match',extraTime:'Extra Time +30s',home:'Menu',pauseTitle:'Paused',resume:'Resume',restart:'Restart Match',pauseBtn:'Pause',pausedByYou:'You paused the match',pausedByOpp:'Opponent paused the match',pauseLeft:'Auto-resume in',
     trophyTitle:'Layali League Champions!',newTour:'New Tournament',youControl:'You control',
     stages:['Quarter-Final','Semi-Final','Final'],
     cups:'Cups',wins:'Wins',goals:'Goals',customLabel:'Your team:',kitLabel:'Kit:',lookLabel:'Look:',looks:['Classic','Tall','Power','Swift'],pensTitle:'Penalty Shootout',penShoot:'Aim with the stick, hold Shoot to charge, release to fire',penDive:'Pick your dive side with the stick or buttons',penWait:'Waiting for the kick…',penRound:'Round',penSudden:'Sudden death',penDecided:'Decided on penalties'}
@@ -1715,7 +1735,7 @@ for(let t=0;t<2;t++)for(let i=0;i<5;i++){
     pos:new THREE.Vector2(0,0),vel:new THREE.Vector2(0,0),
     heading:t?Math.PI/2:-Math.PI/2, // اتجاه النظر حول Y: 0 = +Z
     phase:rand(0,6),speedNow:0,kickT:0,slideT:0,celebrateT:0,stunT:0,
-    diveT:0,diveDir:0,diveDur:.62,diveLift:0,tackleCd:0,decideT:rand(0,.4),gkHoldT:0,aiHoldT:0,aiStillT:0,pressT:0,
+    diveT:0,diveDir:0,diveDur:.62,diveLift:0,tackleCd:0,decideT:rand(0,.4),gkHoldT:0,aiHoldT:0,aiStillT:0,pressT:0,aiPlanT:0,aiTx:0,aiTz:0,supportPhase:rand(0,6.28),
     gkReactT:0,gkPredZ:0,gkSeenShot:-1,gkRecoverT:0,gkSpread:0,skillT:0,skillCd:0,bicycleT:0,celebrateStyle:0,baseScale:rand(1.06,1.16),energy:30,powT:0,powAiT:rand(0,1.2)
   });
 }
@@ -1772,7 +1792,7 @@ function applyTeamCustom(teamIdx,cust){
 function saveCustom(){try{localStorage.setItem('layaliCustom',JSON.stringify(CUSTOM));}catch(e){}}
 const ball={pos:V3(0,.34,0),vel:V3(0,0,0),owner:null,receiver:null,lastTouch:0,shot:false,shotId:0,spinAxis:V3(1,0,0),curve:0};
 const G={state:'menu',timeLeft:MATCH_TIME,score:[0,0],diff:1,selected:null,selected2:null,goalT:0,shake:0,elapsed:0,kickoffGrace:0,
-  gkStats:[{shots:0,saves:0,conceded:0},{shots:0,saves:0,conceded:0}],mode:'friendly',tourStage:0,extraUsed:false,matchOver:false,decider:false,pensWinner:null,hype:[20,20],hypeT:[0,0]};
+  gkStats:[{shots:0,saves:0,conceded:0},{shots:0,saves:0,conceded:0}],mode:'friendly',tourStage:0,extraUsed:false,matchOver:false,decider:false,pensWinner:null,hype:[20,20],hypeT:[0,0],paused:false,pauseBy:-1,pauseLeft:0,idleT:0};
 const input={x:0,y:0,sprint:false,shootCharge:-1};
 const input2={x:0,y:0,sprint:false,shootCharge:-1}; /* مدخلات الضيف (فريق نجوم الليل) */
 var NET=null; /* تُملأ من وحدة الأونلاين في آخر الملف */
@@ -1875,7 +1895,7 @@ function placeKickoff(team){
   ball.owner=fw;ball.lastTouch=team;
   G.selected=team===0?fw:players[3];
   G.selected2=team===1?fw:players[8];
-  G.kickoffGrace=1.1;
+  G.kickoffGrace=0.55;
   updatePlayerTag();
 }
 const TOUR_STADIUMS=[0,1,3];
@@ -1889,7 +1909,7 @@ function startMatch(diff){
   }else{
     G.diff=diff;G.timeLeft=(NET&&NET.role)?NET.duration:MATCH_TIME;
   }
-  G.score=[0,0];G.state='play';G.extraUsed=false;G.matchOver=false;
+  G.score=[0,0];G.state='play';G.extraUsed=false;G.matchOver=false;G.idleT=0;G.idleT2=0;setPaused(false,-1,true);
   G.hype=[20,20];G.hypeT=[0,0];ball.curve=0;
   players.forEach(p=>{p.energy=30;p.powT=0;});
   G.decider=G.mode==='tournament';G.pensWinner=null;PK=null;
@@ -1974,7 +1994,7 @@ function showEndScreen(winnerOverride){
   refreshProgressLine();
 }
 function startExtraTime(){
-  G.extraUsed=true;G.matchOver=false;G.state='play';G.timeLeft=30;
+  G.extraUsed=true;G.matchOver=false;G.state='play';G.timeLeft=30;setPaused(false,-1,true);
   document.getElementById('endScreen').classList.add('hidden');
   document.body.classList.remove('menu');
   placeKickoff(0);updateClockHud();
@@ -1982,7 +2002,45 @@ function startExtraTime(){
   whistle(1);crowdEvent('kickoff');
   Platform.gameplayStart();
 }
+/* ---------- إيقاف مؤقت للمباراة ---------- */
+function updatePauseNote(){
+  const el=document.getElementById('pauseNote');if(!el)return;
+  if(!G.paused){el.textContent='';return;}
+  const mine=(typeof NET!=='undefined'&&NET&&NET.role)?NET.myTeam:0;
+  let txt=G.pauseBy===mine?T().pausedByYou:T().pausedByOpp;
+  if(G.pauseLeft>0)txt+=' · '+T().pauseLeft+' '+Math.ceil(G.pauseLeft)+'s';
+  el.textContent=txt;
+}
+function setPaused(on,by,silent){
+  if(on&&G.state!=='play'&&G.state!=='goal'&&G.state!=='pens')return false;
+  G.paused=!!on;G.pauseBy=on?(by===undefined?0:by):-1;
+  if(!on)G.pauseLeft=0;
+  input.sprint=false;input.shootCharge=-1;
+  document.getElementById('pauseScreen').classList.toggle('hidden',!G.paused);
+  updatePauseNote();
+  /* تجميد الصوت فعلياً: الجمهور والتعليق يقفان مع اللعب ويستأنفان معه */
+  if(audioCtx){try{if(G.paused)audioCtx.suspend();else audioCtx.resume();}catch(e){}}
+  if(!silent)tone(G.paused?440:660,0.1,'sine',0.12,G.paused?330:880);
+  return true;
+}
+function togglePause(){
+  if(G.state!=='play'&&G.state!=='goal'&&G.state!=='pens')return;
+  initAudio();
+  if(typeof NET!=='undefined'&&NET&&NET.role&&NET.pauseToggle){NET.pauseToggle();return;}
+  setPaused(!G.paused,0);
+}
+function restartFromPause(){
+  initAudio();
+  if(typeof NET!=='undefined'&&NET&&NET.role&&window.__netRestart){window.__netRestart();return;}
+  setPaused(false,-1,true);startMatch(chosenDiff);
+}
+function homeFromPause(){
+  initAudio();
+  if(typeof NET!=='undefined'&&NET&&NET.role&&window.__netLeave){window.__netLeave();return;}
+  goHome();
+}
 function goHome(){
+  setPaused(false,-1,true);
   G.state='menu';document.body.classList.add('menu');
   document.getElementById('endScreen').classList.add('hidden');
   document.getElementById('trophyScreen').classList.add('hidden');
@@ -2508,7 +2566,17 @@ function doPass(p){
     const opp=nearestOf(1-p.team,m.pos.x,m.pos.y,true);
     const open=opp?Math.min(9,Math.hypot(opp.pos.x-m.pos.x,opp.pos.y-m.pos.y)):9;
     const moving=Math.hypot(m.vel.x,m.vel.y);
-    let score=align*2.2+forward*0.05-d*0.012+open*0.16+moving*0.05;
+    /* خطر الاعتراض: خصم قريب من خط التمريرة يفسدها */
+    let laneRisk=0;
+    players.forEach(q=>{
+      if(q.team===p.team||q.idx===0)return;
+      const vx=m.pos.x-p.pos.x,vz=m.pos.y-p.pos.y,v2=vx*vx+vz*vz||1;
+      const tt=clamp(((q.pos.x-p.pos.x)*vx+(q.pos.y-p.pos.y)*vz)/v2,0,1);
+      const ld=Math.hypot(q.pos.x-(p.pos.x+vx*tt),q.pos.y-(p.pos.y+vz*tt));
+      if(tt>0.12&&tt<0.92)laneRisk=Math.max(laneRisk,clamp(3.4-ld,0,3.4));
+    });
+    let score=align*2.2+forward*0.09-d*0.012+open*0.30+moving*0.06-laneRisk*0.85;
+    if(forward<-4&&!cornerTrap(p))score-=1.6; /* لا رجوع بالكرة بلا سبب */
     if(cornerTrap(m))score-=3.2;               // لا تمرير لزميل محشور بدوره
     if(Math.abs(m.pos.y)>HZ-4.5)score-=1.1;    // ولا ملاصق لخط التماس
     if(score>bestScore){bestScore=score;best=m;}
@@ -2793,19 +2861,18 @@ function updateAI(p,dt){
     p.decideT-=dt;
     p.aiHoldT+=dt;
     const mySpeed=Math.hypot(p.vel.x,p.vel.y);
-    p.aiStillT=mySpeed<2.2?p.aiStillT+dt:0;
+    p.aiStillT=mySpeed<2.4?p.aiStillT+dt:0;
     const gx=T.dir*HX;
     const distGoal=Math.hypot(gx-p.pos.x,p.pos.y);
     const presser=nearestOf(1-p.team,p.pos.x,p.pos.y,true);
     const pressDist=presser?Math.hypot(presser.pos.x-p.pos.x,presser.pos.y-p.pos.y):99;
     const trapped=cornerTrap(p);
     const wide=Math.abs(p.pos.y)>HZ-5.5;
-    /* قاعدة ضد الاحتجاز (ملاحظة باسم: الفائز يحشر الكرة في الزاوية):
-       مهما كانت النتيجة والوقت، حامل ذكاء لا يحتفظ بالكرة أكثر من
-       ثوانٍ معدودة، وفي الزاوية أو ساكناً تحت ضغط يتصرّف فوراً:
-       يسدد إن كان في موقع، وإلا يمرر لزميل مفتوح نحو العمق. */
-    const holdLimit=trapped?1.0:(wide?1.45:1.95);
-    if(G.kickoffGrace<=0&&(p.aiHoldT>=holdLimit||(p.aiStillT>=0.38&&pressDist<5.5)||p.aiStillT>=0.8)){
+    /* قاعدة ضد الاحتجاز والتجمّد (ملاحظتا باسم): مهما كانت النتيجة
+       والوقت، الحامل يتحرك بهدف دائماً ويتصرّف خلال أقل من ثانيتين،
+       وفي الزاوية أو ساكناً يتصرّف فوراً. */
+    const holdLimit=trapped?0.75:(wide?1.05:1.45);
+    if(G.kickoffGrace<=0&&(p.aiHoldT>=holdLimit||p.aiStillT>=0.32)){
       p.aiHoldT=0;p.aiStillT=0;
       if(distGoal<19&&Math.abs(p.pos.y)<11){doShoot(p,rand(.55,.95));return;}
       doPass(p);return;
@@ -2825,43 +2892,66 @@ function updateAI(p,dt){
         return;
       }
     }else p.pressT=Math.max(0,p.pressT-dt*2);
+    /* هل الطريق أمامي مغلق بمدافع؟ */
+    let laneBlocked=false;
+    players.forEach(q=>{
+      if(q.team===p.team||q.idx===0)return;
+      const fx=(q.pos.x-p.pos.x)*T.dir,fz=q.pos.y-p.pos.y;
+      if(fx>0.5&&fx<5&&Math.abs(fz)<2.6)laneBlocked=true;
+    });
     if(p.decideT<=0&&G.kickoffGrace<=0){
-      p.decideT=(p.team===1?D.decide:0.45)*rand(.8,1.25);
-      if(distGoal<17&&Math.abs(p.pos.y)<11&&Math.random()<0.72){doShoot(p,rand(.55,.95));return;}
-      if(trapped||wide){ // محاصَر: يخرج بالتمرير لا بالاحتجاز ولا بخدعة نحو الراية
-        if(pressDist<5.5||Math.random()<0.8){doPass(p);return;}
-      }
-      if(pressDist<3.0&&p.skillCd<=0&&Math.random()<0.30){doSkill(p);return;}
-      if(pressDist<4.6&&Math.random()<0.86){doPass(p);return;}
-      if(distGoal<24&&Math.random()<0.16){doPass(p);return;}
+      p.decideT=(p.team===1?D.decide:0.38)*rand(.75,1.15);
+      /* تسديد عند فرصة حقيقية: قرب وزاوية وطريق غير مغلق تماماً */
+      if(distGoal<17.5&&Math.abs(p.pos.y)<11.5&&(!laneBlocked||distGoal<11)&&Math.random()<0.82){doShoot(p,rand(.55,.95));return;}
+      if(trapped||wide){doPass(p);return;}
+      if(pressDist<3.0&&p.skillCd<=0&&Math.random()<0.34){doSkill(p);return;}
+      /* تمرير للزميل الحر عند الضغط أو إغلاق الطريق، لا ركض نحو مدافع */
+      if((pressDist<4.8||laneBlocked)&&Math.random()<0.90){doPass(p);return;}
+      if(distGoal<24&&Math.random()<0.18){doPass(p);return;}
     }
-    /* التوجيه نحو العمق دائماً: لا هدف عند الراية، والهروب من الضاغط
-       نحو وسط الملعب إن كان قرب خط التماس بدل الانحشار أكثر */
-    let tx=clamp(gx,-HX+5,HX-5),tz=clamp(p.pos.y*0.38,-7,7);
-    if(wide){tx=p.pos.x+T.dir*7;tz=Math.sign(p.pos.y||1)*(HZ-12);}
-    if(trapped){tx=p.pos.x-T.dir*2;tz=Math.sign(p.pos.y||1)*(HZ-13);}
-    if(presser&&pressDist<6&&!wide&&!trapped){ // تفادي الضاغط دون الذهاب للزاوية
-      const away=Math.sign(p.pos.y-presser.pos.y)||1;
-      tz=clamp(p.pos.y+away*5,-HZ+7,HZ-7);
+    /* خطة مراوغة نحو مساحة مفتوحة: تقييم اتجاهات كل ربع ثانية،
+       والهدف بعيد دائماً فلا يصل الحامل لنقطة ويقف عندها */
+    p.aiPlanT-=dt;
+    if(p.aiPlanT<=0||Math.hypot(p.aiTx-p.pos.x,p.aiTz-p.pos.y)<2.2){
+      p.aiPlanT=0.24;
+      let bestScore=-1e9,bx=p.pos.x+T.dir*9,bz=p.pos.y;
+      [0,0.5,-0.5,0.95,-0.95,1.45,-1.45,2.2,-2.2].forEach(a=>{
+        const dx=T.dir*Math.cos(a),dz=Math.sin(a)*(T.dir>0?1:-1);
+        const cx=clamp(p.pos.x+dx*9,-HX+2.5,HX-2.5);
+        const cz=clamp(p.pos.y+dz*9,-HZ+2.5,HZ-2.5);
+        const opp=nearestOf(1-p.team,cx,cz,true);
+        const open=opp?Math.min(11,Math.hypot(opp.pos.x-cx,opp.pos.y-cz)):11;
+        const goalGain=(Math.hypot(gx-p.pos.x,p.pos.y)-Math.hypot(gx-cx,cz));
+        let score=open*1.15+goalGain*0.85-Math.abs(cz)*0.10;
+        if(Math.abs(cz)>HZ-6)score-=4.5;               /* لا نحو التماس/الراية */
+        if(Math.abs(cx)>HX-8&&Math.abs(cz)>HZ-8)score-=7; /* لا زاوية أبداً */
+        if(presser){ /* الابتعاد عن الضاغط مكافأة */
+          score+=clamp(Math.hypot(presser.pos.x-cx,presser.pos.y-cz)-pressDist,-3,5)*0.55;
+        }
+        if(a!==0&&Math.abs(a)>1.3&&pressDist>5)score-=2.2; /* لا رجوع بلا ضغط */
+        if(score>bestScore){bestScore=score;bx=cx;bz=cz;}
+      });
+      p.aiTx=bx;p.aiTz=bz;
     }
-    /* لا وقوف بالكرة: إن بطؤ يتحرك جانبياً لفتح زاوية تمرير بدل التجمّد */
-    if(mySpeed<3.0){
-      const side=(presser&&presser.pos.y>p.pos.y)?-1:1;
-      tx=p.pos.x+T.dir*4.5;tz=clamp(p.pos.y+side*6,-HZ+4,HZ-4);
-    }
-    /* ضغط قريب يبطئ الحامل فلا يهرب بالكرة محمياً بجسمه */
-    const spd=base*0.94*(pressDist<2.4?0.72:1);
-    steer(p,tx,tz,spd,dt,7.5);
+    const spd=base*(pressDist<2.4?0.84:1.0);
+    steer(p,p.aiTx,p.aiTz,spd,dt,8.5);
     return;
   }
-  if(ball.receiver===p){ // استقبال تمريرة
-    steer(p,ball.pos.x+ball.vel.x*0.22,ball.pos.z+ball.vel.z*0.22,base*1.02,dt,8);
+  if(ball.receiver===p){ // استقبال تمريرة: يقابل الكرة ولا ينتظرها واقفاً
+    const bsp=Math.hypot(ball.vel.x,ball.vel.z);
+    const lead=bsp>3?0.22:0;
+    steer(p,ball.pos.x+ball.vel.x*lead,ball.pos.z+ball.vel.z*lead,base*1.05,dt,9);
     return;
   }
-  if(!carrier){ // كرة حرة: الأقرب من كل فريق يطارد
-    const chaser=nearestOf(p.team,ball.pos.x,ball.pos.z,true);
-    if(chaser===p&&p!==selOf(p.team)){
-      steer(p,ball.pos.x+ball.vel.x*0.18,ball.pos.z+ball.vel.z*0.18,base*1.04,dt,8);
+  if(!carrier){ // كرة حرة: الأقرب يطارد، والثاني يغطي، والباقي يتمركز متحركاً
+    const mates=players.filter(q=>q.team===p.team&&q.idx>0)
+      .sort((a,b)=>Math.hypot(a.pos.x-ball.pos.x,a.pos.y-ball.pos.z)-Math.hypot(b.pos.x-ball.pos.x,b.pos.y-ball.pos.z));
+    if(mates[0]===p&&p!==selOf(p.team)){
+      steer(p,ball.pos.x+ball.vel.x*0.18,ball.pos.z+ball.vel.z*0.18,base*1.06,dt,9);
+      return;
+    }
+    if(mates[1]===p&&p!==selOf(p.team)){
+      steer(p,(ball.pos.x+p.pos.x)/2+T.dir*2,(ball.pos.z+p.pos.y)/2,base*0.95,dt,8);
       return;
     }
   }else if(carrier.team!==p.team){ // الدفاع
@@ -2889,25 +2979,42 @@ function updateAI(p,dt){
     });
     if(mark&&md<16){
       const goalX=-T.dir*HX;
-      steer(p,(mark.pos.x+goalX)/2*0.55+h.x*0.45,(mark.pos.y+h.z)/2,base*0.92,dt);
+      steer(p,(mark.pos.x+goalX)/2*0.55+h.x*0.45,(mark.pos.y+h.z)/2+Math.sin(G.elapsed*1.6+p.supportPhase)*1.1,base*0.95,dt,7.5);
     }else{
       steer(p,(h.x+carrier.pos.x)/2.6 - T.dir*2,(h.z+carrier.pos.y)/2.2,base*0.9,dt);
     }
     return;
   }
-  // تمركز هجومي/عام
+  // تمركز هجومي/عام متحرك دائماً: لا لاعب ذكاء يقف تمثالاً
   const h=homePos(p);
   let tx=h.x,tz=h.z;
-  if(carrier&&carrier.team===p.team&&p.idx>=3){ // انطلاقة خلف الدفاع
-    tx+=T.dir*5;tz+= (p.idx===4? -carrier.pos.y*0.3 : 3*Math.sign(h.z||1));
-  }
-  if(carrier&&carrier.team===p.team&&p!==carrier){ // تحرك دون كرة نحو مساحة مفتوحة
+  const wave=Math.sin(G.elapsed*0.9+p.supportPhase);
+  tx+=wave*1.6;tz+=Math.cos(G.elapsed*0.7+p.supportPhase)*1.9;
+  if(carrier&&carrier.team===p.team&&p!==carrier){
+    if(p.idx>=3){ // انطلاقة خلف الدفاع نحو مساحة
+      tx=Math.max(tx*T.dir,(carrier.pos.x+T.dir*7)*T.dir)*T.dir;
+      tz=clamp(carrier.pos.y+(p.idx===4?-1:1)*7,-HZ+3,HZ-3);
+    }else{ // زاوية تمرير مفتوحة للحامل: جانباً وخلفه قليلاً
+      tx=carrier.pos.x-T.dir*4+wave*2;
+      tz=clamp(carrier.pos.y+(h.z>=0?1:-1)*8,-HZ+3,HZ-3);
+    }
     const opp=nearestOf(1-p.team,p.pos.x,p.pos.y,true);
     if(opp){const od=Math.hypot(opp.pos.x-p.pos.x,opp.pos.y-p.pos.y);
-      if(od<6){tz+=(p.pos.y>=opp.pos.y?1:-1)*(6-od)*0.9;tx+=T.dir*(6-od)*0.35;}}
-    tz=clamp(tz,-HZ+2.5,HZ-2.5);
+      if(od<6){tz+=(p.pos.y>=opp.pos.y?1:-1)*(6-od)*1.1;tx+=T.dir*(6-od)*0.4;}}
   }
-  steer(p,tx,clamp(tz,-HZ+2,HZ-2),base*0.88,dt);
+  if(!carrier){tx+=(ball.pos.x-tx)*0.18;tz+=(ball.pos.z-tz)*0.18;}
+  steer(p,clamp(tx,-HX+1.5,HX-1.5),clamp(tz,-HZ+2,HZ-2),base*0.92,dt,7.5);
+}
+/* مساعدة خاملة: إن لم يلمس المستخدم وحامل الكرة لاعبه المختار،
+   لا يقف بالكرة دون حراك — يراوغ/يمرر كذكاء حتى يتدخل المستخدم فوراً */
+function idleAssist(p,inp,dt,slot){
+  if(!p||G.state!=='play')return false;
+  const active=Math.hypot(inp.x,inp.y)>0.08||inp.sprint||inp.shootCharge>=0;
+  if(active){G[slot]=0;return false;}
+  G[slot]=(G[slot]||0)+dt;
+  if(ball.owner===p&&G[slot]>0.85){updateAI(p,dt);return true;}
+  if(ball.receiver===p&&G[slot]>0.4){updateAI(p,dt);return true;}
+  return false;
 }
 function updateUser(dt,p,inp){
   p=p||G.selected;inp=inp||input;
@@ -2993,7 +3100,7 @@ function tryGkSave(){ // صدّ الحارس على مسار الكرة كامل
     }else{ // إمساك ثابت للكرة السهلة
       ball.owner=p;ball.vel.set(0,0,0);ball.shot=false;ball.receiver=null;
       ball.pos.set(p.pos.x,0.9,p.pos.y);
-      p.gkHoldT=0.7;p.vel.set(0,0);
+      p.gkHoldT=0.45;p.vel.set(0,0);
       say(lineFor('save'),2800,'save',3);crowdEvent('save');
     }
     return true;
@@ -3107,12 +3214,12 @@ function updateBall(dt){
     }
     if(ball.receiver&&ball.receiver!==p&&ball.receiver.team===p.team&&speed>10)continue;
     ball.owner=p;ball.vel.set(0,0,0);ball.shot=false;
-    if(isGk)p.gkHoldT=0.7;
+    if(isGk)p.gkHoldT=0.45;
     const wasReceiver=ball.receiver===p;
     if(wasReceiver){gainEnergy(p,6);gainHype(p.team,3);}
     else if(ball.lastTouch!==p.team&&!isGk){gainEnergy(p,14);gainHype(p.team,8);} /* اعتراض */
     ball.receiver=null;ball.lastTouch=p.team;
-    p.decideT=Math.max(p.decideT,0.28);
+    p.decideT=Math.min(p.decideT,0.12);p.aiPlanT=0;p.aiHoldT=0;p.aiStillT=0; /* لمسة أولى: قرار فوري لا وقوف */
     const curSel=selOf(p.team);
     if(wasReceiver||(curSel&&p!==curSel&&Math.hypot(curSel.pos.x-ball.pos.x,curSel.pos.y-ball.pos.z)>14)){
       if(p.team===0)G.selected=p;else G.selected2=p;
@@ -3361,12 +3468,18 @@ bindButton('btnSprint',e=>{
 bindButton('btnSwitch',()=>{if(G.state==='play'||G.state==='pens')NET.act('switch');});
 bindButton('btnSkill',()=>{if(G.state==='play')NET.act('power');});
 bindButton('btnHype',()=>{if(G.state==='play')NET.act('hype');});
+bindButton('btnPause',()=>togglePause());
+document.getElementById('resumeBtn').addEventListener('click',()=>togglePause());
+document.getElementById('restartBtn').addEventListener('click',()=>restartFromPause());
+document.getElementById('pauseHomeBtn').addEventListener('click',()=>homeFromPause());
 
 const keys={};
 addEventListener('keydown',e=>{
   if(e.repeat)return;
   keys[e.key.toLowerCase()]=true;
   initAudio();
+  if(e.key==='Escape'||e.key.toLowerCase()==='p'){togglePause();return;}
+  if(G.paused)return;
   if(G.state!=='play'&&G.state!=='pens')return;
   const k=e.key.toLowerCase();
   if(k==='z'||k==='j')document.getElementById('btnPass').dispatchEvent(new PointerEvent('pointerdown'));
@@ -3440,6 +3553,9 @@ function applyLang(){
   $id('muteBtn').textContent=muted?t.soundOff:t.soundOn;
   $id('extraTimeLabel').textContent=t.extraTime;
   $id('homeBtn').textContent=t.home;
+  $id('pauseTitle').textContent=t.pauseTitle;$id('resumeBtn').textContent=t.resume;
+  $id('restartBtn').textContent=t.restart;$id('pauseHomeBtn').textContent=t.home;
+  $id('btnPause').setAttribute('aria-label',t.pauseBtn);updatePauseNote();
   $id('trophyTitle').textContent=t.trophyTitle;
   $id('trophyBtn').textContent=t.newTour;
   $id('trophyHomeBtn').textContent=t.home;
@@ -3715,8 +3831,21 @@ camera.position.set(0,20,48);
 let lastT=performance.now(),clockHudT=0;
 function frame(now){
   requestAnimationFrame(frame);
-  let dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
+  let rawDt=Math.min(0.05,(now-lastT)/1000);lastT=now;
+  let dt=rawDt;
   if(Platform.adBusy)dt=0; // تجميد اللعب أثناء الإعلان
+  if(G.paused){ /* إيقاف مؤقت: ساعة ولعب وتعليق وجمهور مجمّدة */
+    dt=0;
+    if(G.pauseLeft>0){
+      G.pauseLeft-=rawDt;
+      if(!frame._pauseNoteT||now-frame._pauseNoteT>240){frame._pauseNoteT=now;updatePauseNote();}
+      const netGuestPause=(typeof NET!=='undefined'&&NET&&NET.role==='guest');
+      if(G.pauseLeft<=0&&!netGuestPause){
+        if(typeof NET!=='undefined'&&NET&&NET.role&&NET.pauseAutoResume)NET.pauseAutoResume();
+        else setPaused(false,-1);
+      }
+    }
+  }
   if(!frame._loaded){frame._loaded=true;Platform.loaded();}
   const t=now/1000;
   G.elapsed+=dt;
@@ -3738,8 +3867,8 @@ function frame(now){
     clockHudT-=dt;
     if(clockHudT<=0){updateClockHud();clockHudT=0.2;}
     if(G.timeLeft<=0){G.timeLeft=0;updateClockHud();endMatch();}
-    updateUser(dt,G.selected,input);
-    if(NET&&NET.role==='host')updateUser(dt,G.selected2,input2);
+    if(!idleAssist(G.selected,input,dt,'idleT'))updateUser(dt,G.selected,input);
+    if(NET&&NET.role==='host'&&!idleAssist(G.selected2,input2,dt,'idleT2'))updateUser(dt,G.selected2,input2);
     players.forEach(p=>{if(p!==G.selected&&p!==G.selected2)updateAI(p,dt);});
   }else if(G.state==='pens'){
     updatePens(dt);
@@ -3756,7 +3885,7 @@ function frame(now){
   }else{
     players.forEach(p=>steer(p,p.pos.x,p.pos.y,0,dt,3));
   }
-  if(NET)NET.frame(dt);
+  if(NET)NET.frame(rawDt);
   players.forEach(p=>animatePlayer(p,dt,t));
   if(!netGuest&&!netPaused&&(G.state==='play'||G.state==='goal'))updateBall(dt);
 
@@ -3862,7 +3991,7 @@ NET={role:null,myTeam:0,peer:null,conn:null,code:null,myName:'',oppName:'',
   snapTimer:0,inputTimer:0,pingTimer:0,rtt:null,rematchMe:false,rematchOpp:false,
   joinTries:0,settings:null,guestJoined:false,session:0,diag:[],
   transport:null,relay:null,relayUp:false,welcomed:false,lastHeard:0,
-  relayJoinTimer:0,relayBroker:null,decider:true,pensWinner:null};
+  relayJoinTimer:0,relayBroker:null,decider:true,pensWinner:null,pauseKind:null,pauseCount:[0,0]};
 const NET_STR={
  ar:{online:'العب أونلاين 1 ضد 1',namePh:'اسمك (اختياري)',create:'إنشاء غرفة',join:'انضمام',
   codePh:'رمز الغرفة',or:'أو العب ضد الذكاء الاصطناعي بالأسفل',
@@ -3890,7 +4019,8 @@ const NET_STR={
   relayOn:'متصل عبر المرحّل (اتصال احتياطي يعمل على كل الشبكات)',
   directOn:'متصل مباشرة بين الجهازين',retry:'إعادة المحاولة',
   relayWait:'بانتظار الخصم… الاتصال المرحّل جاهز أيضاً',
-  deciderOn:'حسم بركلات الترجيح عند التعادل: يعمل',deciderOff:'حسم بركلات الترجيح عند التعادل: متوقف'},
+  deciderOn:'حسم بركلات الترجيح عند التعادل: يعمل',deciderOff:'حسم بركلات الترجيح عند التعادل: متوقف',
+  restartReq:'طلبت إعادة المباراة، بانتظار موافقة الخصم…',pauseLimit:'استنفدت مرات الإيقاف في هذه المباراة'},
  en:{online:'Play Online 1v1',namePh:'Your name (optional)',create:'Create Room',join:'Join',
   codePh:'Room code',or:'or play vs AI below',
   waiting:'Waiting for your opponent… share the code, link or QR',
@@ -3917,7 +4047,8 @@ const NET_STR={
   relayOn:'Connected via relay (backup that works on all networks)',
   directOn:'Connected directly between devices',retry:'Retry',
   relayWait:'Waiting for opponent… relay connection also ready',
-  deciderOn:'Penalty shootout on a draw: On',deciderOff:'Penalty shootout on a draw: Off'}};
+  deciderOn:'Penalty shootout on a draw: On',deciderOff:'Penalty shootout on a draw: Off',
+  restartReq:'Restart requested, waiting for opponent…',pauseLimit:'No pauses left in this match'}};
 function NS(){return NET_STR[lang];}
 /* خوادم ICE: عناوين TURN الصحيحة.
    كان الكود يستخدم عنوان خادم الإشارة نفسه كخادم TURN وهو ليس كذلك
@@ -4404,8 +4535,8 @@ function hostMsg(raw,source){
     NET.oppName=cleanNetName(m.name);NET.oppCustom=cleanCustom(m.custom);NET.guestJoined=true;applyNetCustoms();
     netSend({t:'welcome',name:NET.myName,custom:myCustom(),started:NET.started,
       settings:NET.settings});
-    if(NET.started&&NET.paused){ /* عودة الخصم بعد انقطاع */
-      NET.paused=false;hideOverlay();
+    if(NET.started&&NET.paused&&NET.pauseKind==='dc'){ /* عودة الخصم بعد انقطاع */
+      NET.paused=false;NET.pauseKind=null;hideOverlay();
       netSend({t:'resume',settings:NET.settings});
       banner(NS().resumed,'',2200);
     }else if(!NET.started){
@@ -4416,6 +4547,7 @@ function hostMsg(raw,source){
   else if(m.t==='in'){input2.x=clamp(m.x||0,-1,1);input2.y=clamp(m.y||0,-1,1);
     input2.sprint=!!m.sprint;}
   else if(m.t==='act'){actFor(1,m.a);}
+  else if(m.t==='pauseReq'){hostPauseToggle(1);}
   else if(m.t==='ping'){netSend({t:'pong',ts:m.ts});}
   else if(m.t==='pong'){NET.rtt=Math.round(performance.now()-m.ts);}
   else if(m.t==='rematch'){NET.rematchOpp=true;checkRematch();}
@@ -4435,10 +4567,11 @@ function guestMsg(raw,source){
     if(!NET.started)netStatus((NET.transport==='relay'?NS().relayOn+' · ':'')+NS().connectedHost+(NET.oppName?' · '+NET.oppName:''));}
   else if(m.t==='full'){netStatus(NS().errFull);}
   else if(m.t==='start'){beginOnlineMatch(m.settings);}
-  else if(m.t==='resume'){hideOverlay();NET.paused=false;
+  else if(m.t==='resume'){hideOverlay();if(NET.pauseKind==='dc'){NET.paused=false;NET.pauseKind=null;}
     if(!NET.started)beginOnlineMatch(m.settings);
     banner(NS().resumed,'',2200);}
   else if(m.t==='snap'){receiveSnap(m);}
+  else if(m.t==='pauseState'){applyPauseState(m);}
   else if(m.t==='ping'){netSend({t:'pong',ts:m.ts});}
   else if(m.t==='pong'){NET.rtt=Math.round(performance.now()-m.ts);}
   else if(m.t==='rematch'){NET.rematchOpp=true;checkRematch();}
@@ -4458,7 +4591,7 @@ function beginOnlineMatch(settings){
     if(NET.role==='guest'){NET.oppName=settings.hostName||NET.oppName;NET.oppCustom=cleanCustom(settings.hostCustom)||NET.oppCustom;}
     else{NET.oppName=settings.guestName||NET.oppName;NET.oppCustom=cleanCustom(settings.guestCustom)||NET.oppCustom;}
     applyNetCustoms();}
-  NET.started=true;NET.paused=false;NET.rematchMe=false;NET.rematchOpp=false;
+  NET.started=true;NET.paused=false;NET.pauseKind=null;NET.pauseCount=[0,0];NET.rematchMe=false;NET.rematchOpp=false;
   NET.snaps=[];rematchStatus.textContent='';
   chosenMode='friendly';
   startMatch(chosenDiff);
@@ -4484,7 +4617,7 @@ function guestGone(clean){
   if(NET.transport==='relay'&&!clean)return; /* المباشر سقط والمرحّل يعمل */
   NET.conn=null;
   if(NET.started&&(G.state==='play'||G.state==='goal'||G.state==='pens')){
-    NET.paused=true;showOverlay(NS().oppLeft,false);
+    NET.paused=true;NET.pauseKind='dc';showOverlay(NS().oppLeft,false);
   }else if(!NET.started){
     NET.guestJoined=false;$n('netStart').classList.add('hidden');
     netStatus(NS().waiting);
@@ -4495,7 +4628,7 @@ function hostGone(clean){
   if(NET.transport==='relay'&&!clean)return;
   NET.conn=null;
   if(NET.started&&(G.state==='play'||G.state==='goal'||G.state==='pens')){
-    NET.paused=true;NET.welcomed=false;showOverlay(NS().hostLeft,true);
+    NET.paused=true;NET.pauseKind='dc';NET.welcomed=false;showOverlay(NS().hostLeft,true);
     maybeRelayJoin(NET.session,true);
   }else if(!NET.started&&clean){netStatus(NS().errPeer);showRetry(true);}
 }
@@ -4507,7 +4640,7 @@ $n('netLeave').addEventListener('click',()=>leaveOnline());
 function leaveOnline(){
   netSend({t:'leave'});
   hideOverlay();resetNetPeer();
-  NET.role=null;NET.myTeam=0;NET.started=false;NET.paused=false;
+  NET.role=null;NET.myTeam=0;NET.started=false;NET.paused=false;NET.pauseKind=null;setPaused(false,-1,true);
   NET.guestJoined=false;pingChip.style.display='none';
   $n('netRoom').style.display='none';$n('netStart').classList.add('hidden');
   netStatus('');
@@ -4515,9 +4648,55 @@ function leaveOnline(){
 }
 window.__netLeave=function(){if(NET.role)leaveOnline();};
 
+/* إيقاف مؤقت متزامن: المضيف سلطة القرار، حد 30 ثانية و3 مرات لكل لاعب،
+   والاستئناف بطلب أيٍّ منهما أو تلقائياً عند انتهاء المهلة */
+function broadcastPause(){
+  netSend({t:'pauseState',paused:G.paused,by:G.pauseBy,left:Math.ceil(G.pauseLeft)});
+}
+function hostPauseToggle(team){
+  if(NET.role!=='host'||!NET.started)return;
+  if(G.state!=='play'&&G.state!=='goal'&&G.state!=='pens')return;
+  if(!G.paused){
+    if(NET.pauseCount[team]>=3){
+      if(team===0)banner(NS().pauseLimit,'',1800);
+      else netSend({t:'pauseState',paused:false,by:-1,left:0,limit:true});
+      return;
+    }
+    NET.pauseCount[team]++;
+    G.pauseLeft=30;setPaused(true,team);
+    NET.paused=true;NET.pauseKind='user';
+  }else{
+    setPaused(false,-1);NET.paused=false;NET.pauseKind=null;
+  }
+  broadcastPause();
+}
+function applyPauseState(m){
+  if(m.limit&&!G.paused){banner(NS().pauseLimit,'',1800);return;}
+  if(m.paused){
+    G.pauseLeft=m.left||30;setPaused(true,m.by);
+    NET.paused=true;NET.pauseKind='user';
+  }else{
+    setPaused(false,-1);
+    if(NET.pauseKind==='user'){NET.paused=false;NET.pauseKind=null;}
+  }
+}
+NET.pauseToggle=function(){
+  if(!NET.started)return;
+  if(NET.role==='host')hostPauseToggle(0);
+  else netSend({t:'pauseReq'});
+};
+NET.pauseAutoResume=function(){ /* عند المضيف فقط: انتهت مهلة 30 ثانية */
+  if(NET.role==='host'&&G.paused){setPaused(false,-1);NET.paused=false;NET.pauseKind=null;broadcastPause();}
+};
+window.__netRestart=function(){ /* إعادة أونلاين = طلب إعادة بموافقة الخصم */
+  if(!NET.role)return;
+  NET.rematchMe=true;netSend({t:'rematch'});
+  document.getElementById('pauseNote').textContent=NS().restartReq;
+  checkRematch();
+};
 /* أفعال اللاعبين: المضيف ينفذ للفريقين، الضيف يرسل فقط */
 function actFor(team,a){
-  if(NET.paused)return;
+  if(NET.paused||G.paused)return;
   if(G.state==='pens'){
     if(a==='shootDown'){if(PK&&PK.turn===team)pkShootDown(team);else pkDiveChoice(team,1);}
     else if(a==='shootUp')pkShootUp(team);
@@ -4627,6 +4806,7 @@ function makeSnap(){
   return {t:'snap',seq:(NET.snapSeq=(NET.snapSeq||0)+1),
     state:G.state,score:G.score,timeLeft:Math.round(G.timeLeft*10)/10,
     hype:G.hype.map(v=>Math.round(v)),hypeT:G.hypeT.map(r2),
+    paused:G.paused?1:0,pauseBy:G.pauseBy,pauseLeft:Math.ceil(G.pauseLeft),
     sel:players.indexOf(G.selected),sel2:players.indexOf(G.selected2),
     ball:[r2(ball.pos.x),r2(ball.pos.y),r2(ball.pos.z),
       r2(ball.vel.x),r2(ball.vel.y),r2(ball.vel.z),
@@ -4649,6 +4829,9 @@ function receiveSnap(m){
   if(NET.snaps.length>12)NET.snaps.shift();
   NET.lastSnapAt=m.recvAt;
   G.score=m.score.slice(); /* البانر يقرأ النتيجة الجديدة لا القديمة */
+  if(m.paused&&!G.paused)applyPauseState({paused:true,by:m.pauseBy,left:m.pauseLeft});
+  else if(!m.paused&&G.paused&&NET.pauseKind==='user')applyPauseState({paused:false});
+  else if(m.paused&&G.paused){G.pauseLeft=Math.max(G.pauseLeft,m.pauseLeft||0);updatePauseNote();}
   (m.ev||[]).forEach(playNetEvent);
   if(m.pk){NET.pensWinner=m.pk.winner;
     document.getElementById('pensBar').classList.toggle('hidden',m.state!=='pens');
@@ -4760,7 +4943,7 @@ window.__neonNet={NET,createRoom,joinRoom,leaveOnline,actFor,beginOnlineMatch,ic
 /* واجهة اختبار داخلية */
 window.__neon={
   G,ball,players,input,input2,Platform,startMatch,switchPlayer,doPass,doShoot,doTackle,placeKickoff,cornerTrap,HX,HZ,
-  doSkill,doBicycle,applyStadium,setLang,startExtraTime,goHome,activatePower,activateHype,POWERS,powerName,updatePowerHud,
+  doSkill,doBicycle,applyStadium,setLang,startExtraTime,goHome,activatePower,activateHype,POWERS,powerName,updatePowerHud,setPaused,togglePause,updateAI,
   custom:{get state(){return CUSTOM;},apply:applyTeamCustom,kits:KITS,looks:LOOKS,set(c){CUSTOM=Object.assign({},CUSTOM,c);saveCustom();applyTeamCustom(0,CUSTOM);refreshCustomUi();}},
   pens:{get state(){return PK;},start:startPens,shootDown:pkShootDown,shootUp:pkShootUp,
     dive:pkDiveChoice,winnerCalc:pkWinnerCalc,
