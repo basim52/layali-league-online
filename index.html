@@ -317,6 +317,109 @@ body.menu #pensBar{display:none}
   #customBox .crow:nth-child(2),#customBox .crow:nth-child(3){display:none}
   #progressLine{display:none}
 }
+/* ===== قائمة البداية: تتسع كاملة دون تداخل أو قصّ في كل المقاسات =====
+   (إصلاح رفض المنصة 2026-12-23: عند النوافذ الأصغر كانت عناصر القائمة
+   تتجاوز الحافة السفلية ويُقطع زر البدء، والطقم/الشكل مخفيين أصلاً.
+   الآن: عمودان في الأفقي القصير، تصغير متناسب مع الارتفاع، لا إخفاء
+   لأي زر، وزر البدء لاصق أسفل الشاشة إن احتاجت القائمة تمريراً.) */
+.logo{line-height:1.3;padding-top:.06em}
+#startScreen{gap:10px;padding:14px;justify-content:safe center}
+#startScreen>*{flex:none;max-width:100%}
+.menuHead{text-align:center}
+.menuCols{display:flex;flex-direction:column;gap:10px;align-items:center;width:100%}
+.menuCol{display:flex;flex-direction:column;gap:10px;align-items:center;width:100%;min-width:0}
+.menuCol .diffRow,.menuCol .voiceRow{width:100%;max-width:100%;justify-content:center}
+#startScreen .diffBtn,#startScreen .voiceBtn{max-width:100%}
+#startScreen .diffBtn,#startScreen .voiceBtn,#startScreen .lookBtn,#startScreen .bigBtn{line-height:1.3}
+#startScreen #customBox{max-width:100%}
+#startScreen #kitRow,#startScreen #lookRow{width:auto}
+#startScreen .logoEn{margin-top:2px}
+#playBtn{position:sticky;bottom:6px;z-index:3}
+/* أونلاين: لوحة الغرفة تجعل القائمة طويلة، فتعود عموداً واحداً يمرَّر
+   نظيفاً وزر اللعب لاصق ظاهر دائماً */
+#startScreen.onlineMenu{display:flex;flex-direction:column;justify-content:flex-start;overflow-y:auto}
+#startScreen.onlineMenu .menuCols,#startScreen.onlineMenu .menuCol{display:contents}
+/* تابلت وبورتريه طويل: تصغير خفيف حتى لا يتجاوز النص أسفل الشاشة */
+@media (min-width:521px) and (max-height:1250px){
+  #startScreen{gap:8px}
+  #startScreen .logo{font-size:clamp(38px,6.5vh,60px)}
+  #startScreen .tagline{font-size:15px}
+  #startScreen .diffBtn,#startScreen .voiceBtn{padding:7px 17px;font-size:14.5px;min-height:40px}
+  #startScreen .kitBtn{width:38px;height:38px}
+  #startScreen .lookBtn{min-height:36px}
+  #startScreen #customPreview{min-height:42px}
+  #startScreen #customPreview svg{height:42px;width:auto}
+  #startScreen .bigBtn{font-size:20px;padding:11px 50px;min-height:50px}
+  #startScreen .howto{font-size:12px;line-height:1.7}
+}
+/* أفقي قصير (نوافذ المنصات 800×450 و640×480 و620×349 و640×360):
+   عمودا إعدادات جنباً لجنب، كل الأزرار ظاهرة وزر البدء داخل الشاشة */
+@media (min-width:560px) and (max-height:620px){
+  #startScreen{gap:6px;padding:8px 14px;justify-content:center}
+  #startScreen .logo{font-size:clamp(25px,8vh,38px)}
+  #startScreen .logoEn{display:block;font-size:10px;letter-spacing:4px}
+  #startScreen .tagline,#startScreen .howto{display:none}
+  .menuCols{flex-direction:row;align-items:stretch;justify-content:center;gap:12px;width:min(980px,100%)}
+  .menuCol{gap:6px;justify-content:center;background:rgba(8,14,34,.55);
+    border:1px solid rgba(25,211,230,.28);border-radius:18px;padding:8px 10px}
+  #menuColA{flex:.94 1 0}
+  #menuColB{flex:1.06 1 0}
+  #startScreen .diffRow,#startScreen .voiceRow{gap:6px}
+  #startScreen .diffBtn,#startScreen .voiceBtn{padding:5px 8px;
+    font-size:clamp(12.5px,3vh,14px);min-height:clamp(33px,9vh,41px)}
+  #startScreen .rowLabel,#startScreen .vlabel{font-size:12px;white-space:nowrap}
+  #startScreen #customBox{width:100%;padding:6px 8px;gap:4px}
+  #startScreen #customBox .crow{display:flex;gap:6px;width:100%;flex-wrap:nowrap}
+  #startScreen #kitRow,#startScreen #lookRow{flex:1 1 auto;min-width:0;justify-content:center;gap:5px;flex-wrap:nowrap}
+  #startScreen #customPreview{display:none}
+  #startScreen #teamNameInput{flex:1 1 auto;min-width:0;width:auto;font-size:14px;padding:5px 10px;min-height:34px}
+  #startScreen .kitBtn{width:clamp(27px,7vh,33px);height:clamp(27px,7vh,33px);flex:none}
+  #startScreen .lookBtn{padding:5px 4px;font-size:12.5px;min-height:32px;flex:1 1 0;min-width:0}
+  #startScreen .bigBtn{font-size:clamp(16px,4.8vh,20px);padding:8px 46px;min-height:44px}
+  #startScreen #progressLine{display:block;font-size:11.5px;min-height:0}
+}
+@media (min-width:560px) and (max-width:720px) and (max-height:620px){
+  #startScreen .diffBtn,#startScreen .voiceBtn{padding:5px 7px;font-size:12.5px}
+  #startScreen .rowLabel,#startScreen .vlabel{font-size:11.5px}
+  #startScreen .lookBtn{font-size:11.5px;padding:4px 2px}
+}
+/* الأقصر (620×349 و640×360): ضغط إضافي بهامش أمان لاختلاف الخطوط */
+@media (min-width:560px) and (max-height:400px){
+  #startScreen{gap:5px;padding:6px 12px}
+  #startScreen .logo{font-size:25px}
+  #startScreen .logoEn{display:none}
+  .menuCol{gap:5px;padding:6px 8px}
+  #startScreen .diffBtn,#startScreen .voiceBtn{font-size:12.5px;min-height:32px;padding:4px 7px}
+  #startScreen .kitBtn{width:27px;height:27px}
+  #startScreen .lookBtn{min-height:29px;padding:4px 2px;font-size:11.5px}
+  #startScreen #teamNameInput{min-height:31px}
+  #startScreen .bigBtn{font-size:16px;min-height:41px;padding:7px 42px}
+  #startScreen #progressLine{display:none}
+}
+/* بورتريه جوال: عمود واحد مدمج، كل الأزرار ظاهرة والبدء داخل الشاشة */
+@media (max-width:559px){
+  #startScreen{gap:7px;padding:10px 12px;justify-content:flex-start}
+  #startScreen .logo{font-size:clamp(32px,9.5vw,40px)}
+  #startScreen .logoEn{font-size:10.5px;letter-spacing:4px}
+  #startScreen .tagline,#startScreen .howto{display:none}
+  .menuCols,.menuCol{gap:7px}
+  #startScreen .diffRow,#startScreen .voiceRow{gap:7px}
+  #startScreen .diffBtn,#startScreen .voiceBtn{padding:6px 13px;font-size:13.5px;min-height:39px}
+  #startScreen .rowLabel,#startScreen .vlabel{font-size:13px}
+  #startScreen #customBox{width:min(94vw,430px);padding:8px 10px;gap:5px}
+  #startScreen #customBox .crow{display:flex;gap:7px;width:100%}
+  #startScreen #customPreview{display:none}
+  #startScreen #teamNameInput{flex:1 1 auto;min-width:0;width:auto;font-size:14.5px;padding:6px 12px;min-height:39px}
+  #startScreen .kitBtn{width:36px;height:36px}
+  #startScreen .lookBtn{padding:6px 11px;font-size:12.5px;min-height:36px}
+  #startScreen .bigBtn{font-size:19px;padding:11px 48px;min-height:52px}
+  #startScreen #progressLine{font-size:12px;min-height:0}
+}
+/* ضيق وقصير معاً: تمرير نظيف داخل القائمة وزر البدء لاصق ظاهر */
+@media (max-width:559px) and (max-height:620px){
+  #startScreen{overflow-y:auto}
+  #startScreen #customBox .crow:nth-child(2),#startScreen #customBox .crow:nth-child(3){display:flex}
+}
 </style>
 </head>
 <body class="menu">
@@ -350,11 +453,13 @@ body.menu #pensBar{display:none}
 </div>
 
 <div class="screen" id="startScreen">
-  <div>
+  <div class="menuHead">
     <div class="logo" id="logoMain">دوري <span>الليالي</span></div>
     <div class="logoEn">LAYALI LEAGUE · 5 VS 5</div>
   </div>
   <p class="tagline" id="tagline">كرة قدم نيون في مدينة لا تنام. صقور المدينة ضد نجوم الليل — مباراة من دقيقتين، والملعب كله يهتز مع كل هدف.</p>
+  <div class="menuCols">
+  <div class="menuCol" id="menuColA">
   <div class="diffRow" id="modeRow">
     <button class="diffBtn modeBtn sel" data-mode="friendly">مباراة ودية</button>
     <button class="diffBtn modeBtn" data-mode="tournament">بطولة الكأس</button>
@@ -377,6 +482,8 @@ body.menu #pensBar{display:none}
     <button class="diffBtn camBtn sel" data-cam="main">الحالية</button>
     <button class="diffBtn camBtn" data-cam="wide">واسعة من فوق</button>
   </div>
+  </div>
+  <div class="menuCol" id="menuColB">
   <div id="customBox">
     <div class="crow"><span class="rowLabel" id="customLabel">فريقك:</span>
       <input id="teamNameInput" maxlength="18" value="صقور المدينة" autocomplete="off">
@@ -391,10 +498,12 @@ body.menu #pensBar{display:none}
     <button class="voiceBtn" data-voice="en">English</button>
     <button class="voiceBtn" data-voice="off">إيقاف</button>
   </div>
-  <div class="diffRow">
+  <div class="diffRow" id="langRow">
     <span class="rowLabel" id="langLabel">اللغة:</span>
     <button class="diffBtn langBtn sel" data-lang="ar">العربية</button>
     <button class="diffBtn langBtn" data-lang="en">English</button>
+  </div>
+  </div>
   </div>
   <button class="bigBtn" id="playBtn">ابدأ المباراة</button>
   <div id="progressLine"></div>
@@ -4671,13 +4780,10 @@ body.menu #pingChip{display:none}
 #netOverlay p{font-size:18px;font-weight:800;max-width:480px;line-height:1.7}
 #rematchStatus{font-size:14px;font-weight:800;color:#ffe9b8;min-height:1.2em}
 @media (max-height:1250px){
- /* قائمة مضغوطة: زر اللعب داخل الشاشة على التابلت الأفقي */
- #startScreen{gap:6px;padding:10px 16px;justify-content:flex-start}
- #startScreen .logo{font-size:38px}
+ /* قائمة الأونلاين طويلة بلوحة الغرفة: عمود واحد يمرَّر نظيفاً
+    (onlineMenu في القالب) وزر اللعب لاصق ظاهر، دون تجاوز أحجام القالب */
  #startScreen .tagline,#startScreen .howto{display:none}
  #onlinePanel{padding:8px 12px;gap:5px}
- #startScreen .bigBtn{padding:10px 42px;font-size:19px}
- #startScreen .diffBtn,#startScreen .voiceBtn{padding:7px 16px;font-size:14px}
  #netRoomCode{font-size:26px}
  #netQr img,#netQr canvas{width:80px;height:80px}
 }
@@ -4707,7 +4813,8 @@ onlinePanel.innerHTML=`
  <button class="bigBtn hidden" id="netStart"></button>
  <div class="rowLabel" id="netOr"></div>`;
 const startScreenEl=document.getElementById('startScreen');
-startScreenEl.insertBefore(onlinePanel,document.getElementById('modeRow'));
+startScreenEl.classList.add('onlineMenu');
+document.getElementById('menuColA').insertBefore(onlinePanel,document.getElementById('modeRow'));
 const pingChip=document.createElement('div');pingChip.id='pingChip';
 document.getElementById('hud').appendChild(pingChip);
 const netOverlay=document.createElement('div');netOverlay.id='netOverlay';
